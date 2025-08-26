@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Kalkulator - Seventeen Aesthetic</title>
+
+  <!--
+    Kalkulator rapi & responsif
+    - Warna: pastel biru / lavender (Seventeen-ish aesthetic)
+    - Tidak menggunakan eval(); menggunakan logika manual untuk operasi
+    - Dukungan keyboard, aksesibilitas, dan animasi ringan
+    - Komentar ditulis dalam Bahasa Indonesia agar mudah dicopy & dipelajari
+  -->
+
+  <style>
+    /* Reset sederhana */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* Body: center, background gradient lembut */
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #f0f7ff 0%, #f6eefd 50%, #fffaf6 100%);
+      font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+      color: #1a1a1a;
+      padding: 24px;
+    }
+
+    /* Card kalkulator */
+    .calc-card {
+      width: 340px;
+      max-width: 96vw;
+      background: linear-gradient(180deg, rgba(255,255,255,0.85), rgba(250,250,255,0.75));
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(20,30,60,0.12);
+      padding: 18px;
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(200,200,230,0.6);
+    }
+
+    /* Header kecil */
+    .header {
+      display:flex;
+      align-items:center;
+      gap:12px;
+      margin-bottom:12px;
+    }
+    .logo {
+      width:44px; height:44px;
+      border-radius:10px;
+      background: linear-gradient(135deg, #b6d8ff, #e6d7ff);
+      display:flex; align-items:center; justify-content:center;
+      font-weight:700; color:#153e75;
+      box-shadow: 0 6px 12px rgba(15,40,80,0.08) inset;
+    }
+    .title {
+      font-size:16px; font-weight:700;
+    }
+    .subtitle { font-size:12px; color:#4b5563; }
+
+    /* Display area */
+    .display {
+      width:100%;
+      height:74px;
+      background: linear-gradient(180deg, rgba(20,40,80,0.03), rgba(255,255,255,0.5));
+      border-radius:12px;
+      padding:12px 16px;
+      display:flex;
+      flex-direction:column;
+      justify-content:center;
+      align-items:flex-end;
+      margin-bottom:14px;
+      border: 1px solid rgba(20,40,80,0.04);
+    }
+    .small-expr { font-size:13px; color: #556; opacity:0.9; height:18px; }
+    .big-value { font-size:28px; font-weight:700; color:#0b2540; }
+
+    /* Grid tombol */
+    .keys {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap:10px;
+    }
+    button.key {
+      height:58px;
+      border-radius:12px;
+      border: none;
+      font-size:18px;
+      font-weight:600;
+      cursor:pointer;
+      transition: transform .08s ease, box-shadow .08s ease, opacity .12s;
+      box-shadow: 0 6px 14px rgba(16,30,70,0.06);
+      background: white;
+      color: #123;
+    }
+    button.key:active { transform: translateY(2px) scale(.997); }
+
+    /* Special styles */
+    .key.operator {
+      background: linear-gradient(135deg,#cfe9ff,#e7d9ff);
+      color:#07294a;
+    }
+    .key.equal {
+      grid-column: span 2;
+      background: linear-gradient(135deg,#7ac6ff,#a992ff);
+      color: white;
+      box-shadow: 0 10px 24px rgba(74,67,202,0.18);
+    }
+    .key.clear {
+      background: linear-gradient(135deg,#ffdede,#ffd0f0);
+      color:#6a1b1b;
+    }
+    .key.zero {
+      grid-column: span 2;
+    }
+
+    /* Hover */
+    .key:hover { opacity: 0.96; transform: translateY(-3px); }
+
+    /* Footer/credits kecil */
+    .credit { margin-top:12px; font-size:12px; color:#445; text-align:center; }
+    .kbd-hint { font-size:11px; color:#667; margin-top:6px; text-align:center; }
+
+    /* Responsive kecil */
+    @media (max-width:420px) {
+      .display { height:64px; }
+      button.key { height:52px; font-size:16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="calc-card" role="application" aria-label="Kalkulator">
+    <!-- Header: logo dan judul -->
+    <div class="header">
+      <div class="logo" aria-hidden="true">SV</div>
+      <div>
+        <div class="title">SV — ZAI</div>
+        <div class="subtitle">zahidah pauziah</div>
+      </div>
+    </div>
+
+    <!-- Display -->
+    <div class="display" aria-live="polite">
+      <!-- small-expr: menampilkan ekspresi / operator kecil di atas -->
+      <div id="expr" class="small-expr" aria-hidden="true"></div>
+      <!-- big-value: menampilkan angka utama -->
+      <div id="value" class="big-value" role="textbox" aria-readonly="true">0</div>
+    </div>
+
+    <!-- Tombol-tombol -->
+    <div class="keys" role="group" aria-label="Tombol kalkulator">
+      <button class="key clear" data-action="clear">C</button>
+      <button class="key" data-action="back">⌫</button>
+      <button class="key" data-action="percent">%</button>
+      <button class="key operator" data-action="divide">÷</button>
+
+      <button class="key" data-digit="7">7</button>
+      <button class="key" data-digit="8">8</button>
+      <button class="key" data-digit="9">9</button>
+      <button class="key operator" data-action="multiply">×</button>
+
+      <button class="key" data-digit="4">4</button>
+      <button class="key" data-digit="5">5</button>
+      <button class="key" data-digit="6">6</button>
+      <button class="key operator" data-action="subtract">−</button>
+
+      <button class="key" data-digit="1">1</button>
+      <button class="key" data-digit="2">2</button>
+      <button class="key" data-digit="3">3</button>
+      <button class="key equal" data-action="equal">=</button>
+
+      <button class="key zero" data-digit="0">0</button>
+      <button class="key" data-digit=".">.</button>
+      <button class="key operator" data-action="add">+</button>
+    </div>
+
+    <div class="credit">Tip: gunakan keyboard (angka, + - * / Enter Esc Backspace)</div>
+    <div class="kbd-hint">Made for practice — comments di kode JS agar mudah dipahami</div>
+  </main>
+
+  <script>
+    /****************************************************************
+     * Kalkulator tanpa eval()
+     * - Menyimpan nilai saat ini (current), nilai sebelumnya (prev),
+     *   dan operator yang dipilih (op).
+     * - Fungsi performOperation() melakukan perhitungan aman.
+     * - Mendukung persen, backspace, dan keyboard input.
+     *
+     * Komentar di dalam JS akan membantu kamu belajar fungsinya.
+     ****************************************************************/
+
+    // Ambil elemen penting
+    const exprEl = document.getElementById('expr');   // menampilkan ekspresi kecil
+    const valueEl = document.getElementById('value'); // menampilkan angka utama
+    const keys = document.querySelectorAll('.key');
+
+    // State kalkulator
+    let current = '0';   // string, misal "12.5" atau "0"
+    let previous = null; // number
+    let op = null;       // '+', '-', '*', '/', null
+
+    // Update tampilan
+    function updateDisplay() {
+      valueEl.textContent = current;
+      exprEl.textContent = previous !== null && op ? `${previous} ${opSymbol(op)}` : '';
+    }
+
+    // Tambah digit / titik ke current (string)
+    function inputDigit(d) {
+      if (current === '0' && d !== '.') {
+        current = d; // ganti 0 pertama dengan digit baru
+      } else if (d === '.' && current.includes('.')) {
+        // sudah ada titik, abaikan
+        return;
+      } else {
+        current = current + d;
+      }
+    }
+
+    // Pilih operator: menyimpan previous dan operator, reset current
+    function chooseOperator(selectedOp) {
+      // jika belum ada previous, simpan current sebagai previous
+      if (previous === null) {
+        previous = parseFloat(current);
+      } else if (op) {
+        // jika sudah ada previous dan op, selesaikan lebih dulu chaining operasi
+        previous = performOperation(previous, parseFloat(current), op);
+      }
+      op = selectedOp;
+      current = '0';
+    }
+
+    // Hitung hasil saat tekan '='
+    function calculateResult() {
+      if (op === null || previous === null) return;
+      const result = performOperation(previous, parseFloat(current), op);
+      current = String(result);
+      previous = null;
+      op = null;
+    }
+
+    // Implementasi operasi aman (tanpa eval)
+    function performOperation(a, b, operator) {
+      if (Number.isNaN(a) || Number.isNaN(b)) return 0;
+      switch (operator) {
+        case 'add': return roundSafe(a + b);
+        case 'subtract': return roundSafe(a - b);
+        case 'multiply': return roundSafe(a * b);
+        case 'divide':
+          if (b === 0) { alert('Tidak bisa membagi dengan 0'); return 0; }
+          return roundSafe(a / b);
+        default: return b;
+      }
+    }
+
+    // Pembulatan agar tidak muncul angka panjang floating
+    function roundSafe(num) {
+      // batasi 10 desimal lalu hapus trailing zeros
+      return parseFloat(Number(num.toPrecision(12)).toString());
+    }
+
+    // Hapus seluruh input
+    function clearAll() {
+      current = '0';
+      previous = null;
+      op = null;
+    }
+
+    // Backspace: hapus satu digit dari current
+    function backspace() {
+      if (current.length <= 1) {
+        current = '0';
+      } else {
+        current = current.slice(0, -1);
+      }
+    }
+
+    // Persen: ubah current menjadi current / 100
+    function percent() {
+      current = String(parseFloat(current) / 100);
+    }
+
+    // Map action ke simbol untuk tampilan kecil
+    function opSymbol(code) {
+      switch(code) {
+        case 'add': return '+';
+        case 'subtract': return '−';
+        case 'multiply': return '×';
+        case 'divide': return '÷';
+        default: return '';
+      }
+    }
+
+    // Tangani klik tombol
+    keys.forEach(k => {
+      k.addEventListener('click', () => {
+        const d = k.dataset.digit;
+        const action = k.dataset.action;
+
+        if (d !== undefined) {
+          inputDigit(d);
+        } else if (action) {
+          handleAction(action);
+        }
+        updateDisplay();
+      });
+    });
+
+    // Tangani action khusus
+    function handleAction(action) {
+      switch(action) {
+        case 'clear': clearAll(); break;
+        case 'back': backspace(); break;
+        case 'percent': percent(); break;
+        case 'add': chooseOperator('add'); break;
+        case 'subtract': chooseOperator('subtract'); break;
+        case 'multiply': chooseOperator('multiply'); break;
+        case 'divide': chooseOperator('divide'); break;
+        case 'equal': calculateResult(); break;
+      }
+    }
+
+    // Support input keyboard
+    window.addEventListener('keydown', (e) => {
+      // angka & titik
+      if ((e.key >= '0' && e.key <= '9') || e.key === '.') {
+        e.preventDefault();
+        inputDigit(e.key);
+        updateDisplay();
+        return;
+      }
+
+      // operasi
+      if (e.key === '+' || e.key === '-') {
+        e.preventDefault();
+        chooseOperator(e.key === '+' ? 'add' : 'subtract');
+        updateDisplay();
+        return;
+      }
+      if (e.key === '*' || e.key === 'x' || e.key === 'X') {
+        e.preventDefault();
+        chooseOperator('multiply');
+        updateDisplay();
+        return;
+      }
+      if (e.key === '/' ) {
+        e.preventDefault();
+        chooseOperator('divide');
+        updateDisplay();
+        return;
+      }
+
+      // Enter = hasil
+      if (e.key === 'Enter' ) {
+        e.preventDefault();
+        calculateResult();
+        updateDisplay();
+        return;
+      }
+
+      // Escape = clear
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        clearAll();
+        updateDisplay();
+        return;
+      }
+
+      // Backspace = hapus digit
+      if (e.key === 'Backspace') {
+        e.preventDefault();
+        backspace();
+        updateDisplay();
+        return;
+      }
+    });
+
+    // Inisialisasi tampilan awal
+    updateDisplay();
+
+    // NOTE:
+    // - Jika mau menambahkan fungsi (+/- sign toggle, memori M+, M-, dll), bisa ditambahkan
+    //   pada bagian handleAction dan state tambahan.
+    // - Kode ini sengaja dibuat jelas & modular agar mudah kamu baca dan modifikasi.
+  </script>
+</body>
+</html>
+
